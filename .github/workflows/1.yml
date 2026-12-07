@@ -1,0 +1,47 @@
+name: Build ESP32-S3 Dual-SIM
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git wget flex bison gperf python3 python3-pip python3-venv \
+            cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0 libclang-dev pkg-config
+
+      - name: Install ESP32-S3 Rust toolchain & ldproxy
+        uses: esp-rs/xtensa-toolchain@v1
+        with:
+          buildtargets: esp32s3
+          ldproxy: true
+          default: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install espflash
+        uses: taiki-e/install-action@v2
+        with:
+          tool: espflash
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Setup & Build
+        run: |
+          chmod +x setup.sh
+          ./setup.sh
+
+      - name: Upload Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32s3-dual-sim-bins
+          path: out_bins/
